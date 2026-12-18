@@ -11,7 +11,7 @@
         if (Lampa.Manifest && Lampa.Manifest.plugins) {
             Lampa.Manifest.plugins.push({
                 type: 'video',
-                version: '1.2.0',
+                version: '1.3.0',
                 name: 'Индийское кино и сериалы',
                 description: 'Каталог фильмов и сериалов Индии (Хинди, Телугу, Тамильский, Малаялам)',
                 component: pluginName
@@ -25,7 +25,7 @@
                     pairs.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
                 }
             }
-            return endpoint + '?' + pairs.join('&');
+            return endpoint + (pairs.length ? '?' + pairs.join('&') : '');
         }
 
         // Конфигурация рядов
@@ -134,11 +134,14 @@
             var comp = new Lampa.InteractionMain(object);
 
             function makeRow(cfg, call) {
-                Lampa.Api.sources.tmdb.get(cfg.endpoint, cfg.params, function (data) {
+                var fullUrl = buildQueryUrl(cfg.endpoint, cfg.params);
+
+                // Передаём параметры прямо в строке URL, чтобы TMDB гарантированно фильтровал
+                Lampa.Api.sources.tmdb.get(fullUrl, {}, function (data) {
                     if (data && data.results && data.results.length) {
                         data.title = cfg.title;
                         data.source = 'tmdb';
-                        data.url = buildQueryUrl(cfg.endpoint, cfg.params);
+                        data.url = fullUrl;
                         data.params = cfg.params;
                         data.endpoint = cfg.endpoint;
                         call(data);
@@ -199,13 +202,17 @@
         Lampa.Component.add(pluginName + '_category', function (object) {
             var comp = new Lampa.InteractionCategory(object);
 
+            function fetchPage(page, onSuccess, onError) {
+                var reqParams = Object.assign({}, object.params || {}, { page: page });
+                var fullUrl = buildQueryUrl(object.endpoint || 'discover/movie', reqParams);
+                Lampa.Api.sources.tmdb.get(fullUrl, {}, onSuccess, onError);
+            }
+
             comp.create = function () {
                 var _this = this;
                 this.activity.loader(true);
 
-                var reqParams = Object.assign({}, object.params || {}, { page: object.page || 1 });
-
-                Lampa.Api.sources.tmdb.get(object.endpoint || 'discover/movie', reqParams, function (data) {
+                fetchPage(object.page || 1, function (data) {
                     _this.activity.loader(false);
                     if (data && data.results && data.results.length) {
                         data.title = object.title;
@@ -220,9 +227,7 @@
             };
 
             comp.nextPageReuest = function (params, resolve, reject) {
-                var reqParams = Object.assign({}, object.params || {}, { page: params.page || 2 });
-
-                Lampa.Api.sources.tmdb.get(object.endpoint || 'discover/movie', reqParams, resolve, reject);
+                fetchPage(params.page || 2, resolve, reject);
             };
 
             return comp;
