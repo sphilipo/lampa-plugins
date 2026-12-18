@@ -7,226 +7,64 @@
 
         var pluginName = 'india_catalog';
 
-        // Register plugin metadata
-        if (Lampa.Manifest && Lampa.Manifest.plugins) {
-            Lampa.Manifest.plugins.push({
-                type: 'video',
-                version: '1.1.0',
-                name: 'Индийское кино и сериалы',
-                description: 'Каталог фильмов и сериалов Индии (Хинди, Телугу, Тамильский, Малаялам)',
-                component: pluginName
-            });
-        }
-
-        function buildQueryUrl(endpoint, params) {
-            var pairs = [];
-            for (var key in params) {
-                if (params.hasOwnProperty(key)) {
-                    pairs.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
-                }
-            }
-            return endpoint + '?' + pairs.join('&');
-        }
-
-        // Row definitions
-        var currentYear = new Date().getFullYear();
-        var rowsConfig = [
-            {
-                title: 'Популярные индийские фильмы',
-                endpoint: 'discover/movie',
-                params: {
-                    with_origin_country: 'IN',
-                    sort_by: 'popularity.desc',
-                    'vote_count.gte': 30
-                }
-            },
-            {
-                title: 'Новинки индийского кино',
-                endpoint: 'discover/movie',
-                params: {
-                    with_origin_country: 'IN',
-                    'primary_release_date.gte': (currentYear - 1) + '-01-01',
-                    sort_by: 'popularity.desc',
-                    'vote_count.gte': 10
-                }
-            },
-            {
-                title: 'Лучшие индийские фильмы по рейтингу',
-                endpoint: 'discover/movie',
-                params: {
-                    with_origin_country: 'IN',
-                    sort_by: 'vote_average.desc',
-                    'vote_count.gte': 100
-                }
-            },
-            {
-                title: 'Популярные индийские сериалы',
-                endpoint: 'discover/tv',
-                params: {
-                    with_origin_country: 'IN',
-                    sort_by: 'popularity.desc',
-                    'vote_count.gte': 15
-                }
-            },
-            {
-                title: 'Лучшие индийские сериалы по рейтингу',
-                endpoint: 'discover/tv',
-                params: {
-                    with_origin_country: 'IN',
-                    sort_by: 'vote_average.desc',
-                    'vote_count.gte': 30
-                }
-            },
-            {
-                title: 'Болливуд (Хинди)',
-                endpoint: 'discover/movie',
-                params: {
-                    with_origin_country: 'IN',
-                    with_original_language: 'hi',
-                    sort_by: 'popularity.desc',
-                    'vote_count.gte': 30
-                }
-            },
-            {
-                title: 'Толливуд (Телугу)',
-                endpoint: 'discover/movie',
-                params: {
-                    with_origin_country: 'IN',
-                    with_original_language: 'te',
-                    sort_by: 'popularity.desc',
-                    'vote_count.gte': 20
-                }
-            },
-            {
-                title: 'Колливуд (Тамильский)',
-                endpoint: 'discover/movie',
-                params: {
-                    with_origin_country: 'IN',
-                    with_original_language: 'ta',
-                    sort_by: 'popularity.desc',
-                    'vote_count.gte': 20
-                }
-            },
-            {
-                title: 'Молливуд (Малаялам)',
-                endpoint: 'discover/movie',
-                params: {
-                    with_origin_country: 'IN',
-                    with_original_language: 'ml',
-                    sort_by: 'popularity.desc',
-                    'vote_count.gte': 15
-                }
-            },
-            {
-                title: 'Боевики и триллеры Индии',
-                endpoint: 'discover/movie',
-                params: {
-                    with_origin_country: 'IN',
-                    with_genres: '28|53',
-                    sort_by: 'popularity.desc',
-                    'vote_count.gte': 30
-                }
-            }
-        ];
-
-        // Main horizontal rows view
         Lampa.Component.add(pluginName, function (object) {
-            var comp = new Lampa.InteractionMain(object);
-
-            function makeRow(cfg, call) {
-                Lampa.Api.sources.tmdb.get(cfg.endpoint, cfg.params, function (data) {
-                    if (data && data.results && data.results.length) {
-                        data.title = cfg.title;
-                        data.source = 'tmdb';
-                        data.url = buildQueryUrl(cfg.endpoint, cfg.params);
-                        data.params = cfg.params;
-                        data.endpoint = cfg.endpoint;
-                        call(data);
-                    } else {
-                        call({ results: [] });
-                    }
-                }, function () {
-                    call({ results: [] });
-                });
-            }
-
-            comp.create = function () {
-                var _this = this;
-
-                this.activity.loader(true);
-
-                var tasks = rowsConfig.map(function (cfg) {
-                    return function (call) {
-                        makeRow(cfg, call);
-                    };
-                });
-
-                Lampa.Api.partNext(tasks, function (result) {
-                    _this.activity.loader(false);
-
-                    var hasData = result.some(function (row) {
-                        return row && row.results && row.results.length;
-                    });
-
-                    if (hasData) {
-                        _this.build(result);
-                    } else {
-                        _this.empty();
-                    }
-                });
-            };
-
-            comp.onMore = function (data) {
-                Lampa.Activity.push({
-                    url: data.url,
-                    title: data.title,
-                    component: pluginName + '_category',
-                    endpoint: data.endpoint,
-                    params: data.params,
-                    source: 'tmdb',
-                    page: 1
-                });
-            };
-
-            return comp;
-        });
-
-        // Paginated grid view for "More" button
-        Lampa.Component.add(pluginName + '_category', function (object) {
             var comp = new Lampa.InteractionCategory(object);
 
             comp.create = function () {
                 var _this = this;
-                this.activity.loader(true);
 
-                var reqParams = Object.assign({}, object.params || {}, { page: object.page || 1 });
-
-                Lampa.Api.sources.tmdb.get(object.endpoint || 'discover/movie', reqParams, function (data) {
-                    _this.activity.loader(false);
-                    if (data && data.results && data.results.length) {
-                        data.title = object.title;
-                        _this.build(data);
-                    } else {
-                        _this.empty();
+                Lampa.Api.partNext([
+                    function (call) {
+                        Lampa.Api.sources.tmdb.get('discover/movie', {
+                            with_origin_country: 'IN',
+                            sort_by: 'popularity.desc',
+                            'vote_count.gte': 30
+                        }, function (data) {
+                            data.title = 'Популярные индийские фильмы';
+                            call(data);
+                        }, call);
+                    },
+                    function (call) {
+                        Lampa.Api.sources.tmdb.get('discover/movie', {
+                            with_origin_country: 'IN',
+                            sort_by: 'vote_average.desc',
+                            'vote_count.gte': 100
+                        }, function (data) {
+                            data.title = 'Лучшие индийские фильмы по рейтингу';
+                            call(data);
+                        }, call);
+                    },
+                    function (call) {
+                        Lampa.Api.sources.tmdb.get('discover/tv', {
+                            with_origin_country: 'IN',
+                            sort_by: 'popularity.desc',
+                            'vote_count.gte': 15
+                        }, function (data) {
+                            data.title = 'Популярные индийские сериалы';
+                            call(data);
+                        }, call);
+                    },
+                    function (call) {
+                        Lampa.Api.sources.tmdb.get('discover/tv', {
+                            with_origin_country: 'IN',
+                            sort_by: 'vote_average.desc',
+                            'vote_count.gte': 30
+                        }, function (data) {
+                            data.title = 'Лучшие индийские сериалы по рейтингу';
+                            call(data);
+                        }, call);
                     }
+                ], function (result) {
+                    _this.build(result);
                 }, function () {
-                    _this.activity.loader(false);
                     _this.empty();
                 });
-            };
-
-            comp.nextPageReuest = function (params, resolve, reject) {
-                var reqParams = Object.assign({}, object.params || {}, { page: params.page || 2 });
-
-                Lampa.Api.sources.tmdb.get(object.endpoint || 'discover/movie', reqParams, resolve, reject);
             };
 
             return comp;
         });
 
         function addMenu() {
-            if ($('.menu__item[data-action="' + pluginName + '"]').length) return;
-
             var menu_item = $('<li class="menu__item selector" data-action="' + pluginName + '">' +
                 '<div class="menu__ico">' +
                     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">' +
@@ -242,7 +80,6 @@
                     url: '',
                     title: 'Индийское кино и сериалы',
                     component: pluginName,
-                    source: 'tmdb',
                     page: 1
                 });
             });
