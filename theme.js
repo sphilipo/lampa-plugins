@@ -5,20 +5,19 @@
         if (window.plugin_modern_amoled_ready) return;
         window.plugin_modern_amoled_ready = true;
 
-        // Регистрация метаданных плагина
         if (Lampa.Manifest && Lampa.Manifest.plugins) {
             Lampa.Manifest.plugins.push({
                 type: 'other',
-                version: '1.0.0',
+                version: '1.1.0',
                 name: 'Modern AMOLED (Light)',
-                description: 'Чистый чёрный фон, кнопки-таблетки, чёткий фокус. Без блюра и теней для плавной работы на Android TV.',
+                description: 'Чистый чёрный фон, скругления в настройках, аккуратный ободок фокуса по форме элементов.',
                 component: 'modern_amoled_theme'
             });
         }
 
         var css = `
             /* =========================================================
-               1. Базовый AMOLED-фон (без градиентов и свечения)
+               1. Базовый AMOLED-фон
                ========================================================= */
             body,
             .activity__body,
@@ -28,13 +27,12 @@
                 background-color: #000000 !important;
             }
 
-            /* Плотное затемнение фонового постера в карточке фильма */
             .background__dim {
                 background: rgba(0, 0, 0, 0.86) !important;
             }
 
             /* =========================================================
-               2. Отключение тяжёлых эффектов (для плавности на Mecool)
+               2. Отключение тяжёлых эффектов для плавности на Mecool
                ========================================================= */
             .menu,
             .menu__ico,
@@ -64,20 +62,8 @@
                 border-right: 1px solid #16161a !important;
             }
 
-            .menu__item {
-                border-radius: 999px !important;
-                margin: 4px 8px !important;
-                transition: transform 0.14s ease !important;
-            }
-
-            .head__action {
-                border-radius: 999px !important;
-                background-color: #121215 !important;
-                border: 1px solid #222228 !important;
-            }
-
             /* =========================================================
-               4. Окна настроек, выпадающие списки и модальные окна
+               4. Окна настроек и выпадающие списки (здесь всё оставляем как понравилось)
                ========================================================= */
             .settings__content,
             .selectbox__content,
@@ -92,45 +78,39 @@
                 border-radius: 999px !important;
             }
 
-            /* =========================================================
-               5. Кнопки-таблетки (Pill UI) в карточке фильма
-               ========================================================= */
-            .full-start__button {
-                background-color: #141418 !important;
-                color: #f4f4f5 !important;
-                border: 1px solid #26262c !important;
-                border-radius: 999px !important;
-                padding: 0.75em 1.4em !important;
-                transition: transform 0.14s ease !important;
-            }
-
-            /* =========================================================
-               6. Чёткий фокус с пульта (белый контраст)
-               ========================================================= */
-            .selector.focus,
-            .menu__item.focus,
-            .head__action.focus,
             .settings-param.focus,
-            .selectbox-item.focus,
-            .full-start__button.focus {
+            .selectbox-item.focus {
                 background-color: #ffffff !important;
                 color: #000000 !important;
                 border-color: #ffffff !important;
                 border-radius: 999px !important;
-                transform: scale(1.04);
-            }
-
-            /* Иконки внутри сфокусированных кнопок и меню */
-            .menu__item.focus .menu__ico svg,
-            .head__action.focus svg,
-            .full-start__button.focus svg {
-                color: #000000 !important;
-                stroke: #000000 !important;
             }
 
             /* =========================================================
-               7. Постеры и плашки (рейтинг, качество)
+               5. Фокус в остальных фреймах: ТОЛЬКО ободок по форме элемента
                ========================================================= */
+            .menu__item.focus,
+            .head__action.focus,
+            .full-start__button.focus {
+                background-color: transparent !important;
+                color: #ffffff !important;
+                outline: 2px solid #ffffff !important;
+                outline-offset: 2px !important;
+            }
+
+            /* Кнопки в карточке фильма в покое */
+            .full-start__button {
+                background-color: #141418 !important;
+                color: #f4f4f5 !important;
+                border: 1px solid #26262c !important;
+                transition: transform 0.14s ease !important;
+            }
+
+            .full-start__button.focus {
+                transform: scale(1.03);
+            }
+
+            /* Постеры: аккуратное скругление и только ободок в фокусе */
             .card__view,
             .card__img {
                 border-radius: 14px !important;
@@ -141,26 +121,27 @@
             }
 
             .card.focus {
-                transform: scale(1.05);
+                transform: scale(1.04);
             }
 
             .card.focus .card__view::after {
                 border: 3px solid #ffffff !important;
                 border-radius: 14px !important;
+                background: transparent !important;
                 box-shadow: none !important;
             }
 
+            /* Минималистичные плашки рейтинга и качества */
             .card__vote,
             .card__quality {
                 background-color: rgba(0, 0, 0, 0.85) !important;
                 color: #ffffff !important;
                 border: 1px solid rgba(255, 255, 255, 0.18) !important;
-                border-radius: 999px !important;
-                padding: 0.2em 0.6em !important;
+                border-radius: 6px !important;
             }
 
             /* =========================================================
-               8. Типографика (высокая читаемость с дивана)
+               6. Типографика и скролл
                ========================================================= */
             .items-line__title {
                 color: #f4f4f5 !important;
@@ -175,7 +156,6 @@
                 color: #ffffff !important;
             }
 
-            /* Скрытие лишних полос прокрутки */
             ::-webkit-scrollbar {
                 display: none !important;
                 width: 0 !important;
